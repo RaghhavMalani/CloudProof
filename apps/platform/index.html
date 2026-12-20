@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101112">
+  <meta name="description" content="Inspect infrastructure, verify measured CPU candidates, and prepare evidence-backed advisory decisions in CloudProof.">
+  <title>CloudProof · Decision workspace</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23191a1b'/%3E%3Cpath d='M9 25V15l11-6 11 6v10l-11 6Z' fill='none' stroke='%23d6ad6a' stroke-width='2'/%3E%3Cpath d='m9 15 11 6 11-6M20 21v10' fill='none' stroke='%23d6ad6a' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="platform.css">
+  <link rel="stylesheet" href="review.css">
+  <script defer src="reader-plan.js"></script>
+  <script defer src="reader-preview.js"></script>
+  <script defer src="reconcile.js"></script>
+  <script defer src="reconcile-ui.js"></script>
+  <script defer src="review.js"></script>
+  <script defer src="pilot-costs.js"></script>
+  <script defer src="probe-ledger.js"></script>
+  <script defer src="placement-review.js"></script>
+  <script defer src="change-brief.js"></script>
+  <script defer src="change-brief-ui.js"></script>
+  <script defer src="shared-plan.js"></script>
+  <script defer src="manifest-projection.js"></script>
+  <script defer src="render-review.js"></script>
+  <script defer src="handoff.js"></script>
+  <script defer src="input-guard.js"></script>
+  <script defer src="import-review.js"></script>
+  <script defer src="freshness.js"></script>
+  <script defer src="rollback-review.js"></script>
+  <script defer src="render-review-ui.js"></script>
+  <script defer src="pitch-session.js"></script>
+  <script defer src="platform.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <main id="ps-finish" hidden>
+    <section class="ps-card">
+      <p class="eyebrow">CLOUDPROOF · LOCAL DEMO</p>
+      <h1 id="ps-finish-title" tabindex="-1">Demo ended</h1>
+      <p id="ps-reason"></p>
+      <p>Original files and downloads stay on this computer. Other demo tabs have their own sessions.</p>
+      <a class="button amber" id="ps-restart" href="./#shared-plan">Start a new demo</a>
+    </section>
+  </main>
+  <dialog id="ps-dialog" aria-labelledby="ps-heading" aria-describedby="ps-explain ps-time">
+    <div class="ps-card">
+      <p class="eyebrow">CLOUDPROOF · PRIVATE VIEW</p>
+      <h2 id="ps-heading" tabindex="-1">Demo hidden</h2>
+      <p id="ps-explain">This covers your screen while sharing. Anyone at this computer can resume the demo.</p>
+      <p id="ps-time"></p>
+      <div class="ps-actions">
+        <button type="button" id="ps-resume" class="button amber">Resume demo</button>
+        <button type="button" id="ps-end" class="button">End demo</button>
+      </div>
+      <p id="ps-status" role="status" aria-live="polite"></p>
+      <p id="ps-help">Ending releases this tab’s imports and pending requests. Save any reports you need before ending.</p>
+    </div>
+  </dialog>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="./" class="brand" aria-label="CloudProof workspace"><svg viewBox="0 0 32 34" aria-hidden="true"><path d="M3 9 16 2l13 7v15l-13 8L3 24Z M3 9l13 8 13-8M16 17v15"/></svg><span>CloudProof<span class="brand-caption">INFRASTRUCTURE INTELLIGENCE</span></span></a>
+      <div class="workspace-name"><span class="workspace-mark">CP</span><span>Decision workspace<small>Advisory access</small></span></div>
+      <p class="nav-label">WORKSPACE</p>
+      <nav aria-label="CloudProof capabilities" id="capability-nav">
+        <button type="button" data-view="fleet" aria-current="page"><span class="nav-icon">▦</span>Fleet Console</button>
+        <button type="button" class="decision-only" data-view="replay"><span class="nav-icon">∿</span>Request replay</button>
+        <button type="button" data-view="optimization"><span class="nav-icon">⌁</span>Optimization</button>
+        <button type="button" data-view="dependencies"><span class="nav-icon">⌘</span>Dependencies</button>
+        <button type="button" data-view="verification"><span class="nav-icon">◎</span>Verification<span class="nav-count" id="verification-count">—</span></button>
+        <button type="button" data-view="theatre"><span class="nav-icon">◈</span>Reliability Theatre</button>
+        <button type="button" data-view="observe" class="decision-only"><span class="nav-icon">↻</span>Observed outcome</button>
+      </nav>
+      <p class="nav-label secondary-label">EXISTING LABS</p>
+      <a class="lab-link" href="/?mode=verify&scenario=checkout">Public checkout demo <span>↗</span></a>
+      <a class="lab-link" href="/?mode=agent">Agent Reliability Lab <span>↗</span></a>
+      <a class="lab-link" href="/?mode=incident">Incident Lab <span>↗</span></a>
+      <a class="lab-link decision-only" href="?workspace=study">Later CPU study <span>↗</span></a>
+      <div class="sidebar-footer"><span class="read-only-dot"></span><div>Advisory only<small>No infrastructure writes</small></div><button type="button" id="open-connections" class="icon-button" aria-label="Manage data sources">⚙</button></div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <b id="breadcrumb-current">Fleet Console</b></div><div class="topbar-right"><span class="source-indicator" id="top-source">Loading source</span><button class="button small ps-hide" type="button" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+H" title="Hide or end demo (Alt+Shift+H)" hidden>Hide demo</button><button type="button" class="button small" data-action="connections"><span aria-hidden="true">＋</span> Connect data</button><button type="button" data-action="search" class="button small decision-only quick-open" aria-label="Find workload or page">Find <kbd>Ctrl K</kbd></button></div></header>
+      <main id="workspace" tabindex="-1">
+        <div id="boot-state" class="boot-state" role="status"><span class="loading-line"></span><h1>Opening your workspace</h1><p>Checking the retained measurement and snapshot identities.</p></div>
+        <div id="application" hidden>
+          <div class="page-heading"><div><p class="eyebrow" id="page-eyebrow">FLEET INTELLIGENCE</p><h1 id="page-title">Your infrastructure, in context.</h1><p id="page-subtitle">Inspect the fleet. Follow the evidence. Verify the next change.</p></div><div class="heading-actions"><button class="button" type="button" data-action="export" id="export-top" disabled>↓ Export decision</button><button class="button amber" type="button" data-action="generate" id="generate-top">Generate candidates <span aria-hidden="true">↗</span></button></div></div>
+          <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+          <section class="context-bar" aria-label="Shared workload context"><label>CLUSTER<select id="cluster-select" aria-label="Cluster"></select></label><span class="context-divider"></span><label>NAMESPACE<select id="namespace-select" aria-label="Namespace"></select></label><span class="context-divider"></span><label>WORKLOAD<select id="workload-select" aria-label="Workload"></select></label><span class="context-divider"></span><label>MEASURED PROFILE<select id="profile-select" aria-label="Measured load profile"></select></label><span class="context-source" id="context-source"></span></section>
+          <div class="source-banner" id="source-banner"></div>
+          <div id="view-content"></div>
+          <footer class="workspace-footer"><span><span class="footer-dot"></span> Evidence stays attached to every decision.</span><span id="revision-footer"></span></footer>
+        </div>
+      </main>
+    </div>
+  </div>
+  <dialog id="connections-dialog" aria-labelledby="connections-title"><div class="dialog-head"><div><p class="eyebrow">DATA SOURCES</p><h2 id="connections-title">Connect your fleet</h2></div><button class="icon-button" type="button" data-action="close-connections" aria-label="Close data connections">×</button></div><p>Inspect an imported snapshot or collect inventory through a local read-only Kubernetes connection. CPU history must match the selected workload.</p><button class="button ps-hide" type="button" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+H" title="Hide or end demo (Alt+Shift+H)" hidden>Hide demo</button> <button class="button decision-only" id="open-reader" aria-haspopup="dialog" type="button">Preview minimum reader</button> <button class="button decision-only" id="open-reconcile" aria-haspopup="dialog" type="button">Reconcile two readers</button><section class="connection-option"><h3>Retained CPU study</h3><p>Real kind staging observations · 22 November 2026.<br>The cluster has been cleaned up.</p><button class="button" type="button" data-action="restore-study">Open retained study</button></section><section class="connection-option" id="ir-panel" aria-labelledby="ir-heading">
+    <h3 id="ir-heading">Import Kubernetes snapshot</h3>
+    <p>Choose a CloudProof inventory JSON file up to 12 MiB or try a synthetic payments workload.</p>
+    <details class="decision-only" id="ir-help"><summary>Preparing a company export</summary>
+      <p>Combine Deployment, ReplicaSet and Pod lists with a Prometheus CPU range in cores. Use the offline converter and your authorized files. A kubeconfig or a Deployment manifest alone cannot supply this inventory.</p>
+      <code>node tools/cloudproof-company-import.js --input ../private/capture --output ../private/team.json</code>
+      <p>See docs/cloudproof-company-import.md for file names, ownership labels and collection receipts. Keep private captures outside the repository.</p>
+    </details>
+    <div class="ir-actions">
+      <label class="button" for="fleet-file">Choose JSON file<input type="file" accept="application/json,.json" id="fleet-file"></label>
+      <button class="button" type="button" id="ir-example" data-action="example">Load sample JSON</button>
+      <button class="button decision-only" id="ir-clear" type="button">Clear</button>
+    </div>
+    <button class="button decision-only" type="button" id="ir-reveal" aria-expanded="false" aria-controls="ir-editor" hidden>Show JSON</button>
+    <div id="ir-editor"><label class="field-label" for="snapshot-json">Snapshot JSON</label><textarea id="snapshot-json" rows="5" spellcheck="false" placeholder='{"objects":{"nodes":{"items":[]},"deployments":{"items":[]},"allPods":{"items":[]}},"observedAt":"…"}'></textarea></div>
+    <p id="ir-policy" class="decision-only"></p>
+    <div class="ir-actions decision-only">
+      <button class="button" id="ir-check" type="button">Check readiness</button>
+      <button class="button" id="ir-download" type="button" hidden>Export redacted check</button>
+      <button class="button" id="ir-keep" type="button" hidden>Use previous editor contents</button>
+    </div>
+    <p id="ir-note" role="status" class="decision-only"></p>
+    <div id="ir-result" class="decision-only" hidden></div>
+    <div class="ir-actions">
+      <button class="button" type="button" id="ir-import" data-action="import-fleet">Import snapshot</button>
+      <button class="button amber decision-only" type="button" id="ir-plan" data-action="import-plan">Import and plan probes</button>
+    </div>
+    <p class="decision-only">Planning requires mapped CPU history and evaluates request and limit candidates with Cheapest-first.</p>
+  </section><section class="connection-option"><h3>Kubernetes · read only</h3><p>Requires a local server with read-only collection enabled. Hosted previews never receive your kubeconfig.</p><label class="field-label" for="node-mode">Node observation scope</label><select id="node-mode"><option value="namespace-only">Namespace only · no Node access</option><option value="namespace-and-nodes">Namespace plus authorized Node observations</option></select><label class="field-label" for="kube-namespaces">Explicit namespaces, comma separated</label><input id="kube-namespaces" type="text" maxlength="640"><label><input id="dedicated-credentials" type="checkbox"> Dedicated read-only credentials selected for this context and these namespaces.</label><label class="field-label" for="kube-context">Explicit kubeconfig context</label><div class="input-action"><input id="kube-context" type="text" maxlength="200" placeholder="your-staging-context" autocomplete="off"><button class="button" type="button" data-action="connect-live">Connect</button></div></section><section class="connection-option"><h3>Mapped historical telemetry</h3><label class="field-label" for="telemetry-json">Telemetry package JSON</label><textarea id="telemetry-json" rows="5" spellcheck="false"></textarea><button class="button" type="button" data-action="import-metrics">Import historical telemetry</button></section><section class="connection-option"><h3>Independent staging evidence</h3><p>Import raw repeated windows bound to the exact snapshot, candidate, images and load. This runs no experiment.</p><label class="field-label" for="staging-json">Staging measurement JSON</label><textarea id="staging-json" rows="5" spellcheck="false"></textarea><button class="button" type="button" data-action="import-staging">Import matched staging windows</button></section><p id="connection-error" class="connection-error" role="alert" hidden></p></dialog>
+  <dialog id="finder" aria-labelledby="finder-title">
+    <div class="dialog-head"><h2 id="finder-title">Find a workload or page</h2><button type="button" class="icon-button" data-action="close-search" aria-label="Close search">×</button></div>
+    <input type="search" id="finder-input" aria-label="Search workloads and pages" placeholder="Workload, namespace or page" autocomplete="off">
+    <div id="finder-results"></div>
+  </dialog>
+  <dialog id="artifact-dialog" aria-labelledby="artifact-title"><div class="dialog-head"><div><p class="eyebrow">ADVISORY ARTIFACT</p><h2 id="artifact-title">Decision evidence</h2></div><button class="icon-button" type="button" data-action="close-artifact" aria-label="Close advisory artifact">×</button></div><p id="artifact-note"></p><div id="artifact-summary"></div><details id="artifact-raw" open><summary>Source JSON</summary><pre id="artifact-preview" tabindex="0"></pre></details><div class="artifact-actions"><button class="button" type="button" data-action="download-artifact">↓ Download JSON</button><button class="button amber" type="button" data-action="close-artifact">Done</button></div></dialog>
+  <dialog id="reader-dialog" aria-labelledby="reader-title">
+    <div class="dialog-head"><div><p class="eyebrow">OFFLINE SIMULATION</p><h2 id="reader-title">Minimum reader preview</h2></div><button class="icon-button" id="reader-close" type="button" aria-label="Close reader preview">×</button></div>
+    <div class="reader-fields">
+      <label>What do you want to know?<select id="reader-question"></select></label>
+      <label>Namespaces<select id="reader-count"></select></label>
+    </div>
+    <div id="reader-answer" role="status"></div>
+    <section id="reader-scope" aria-label="List permissions">
+      <div class="reader-line"><h3>Simulate a denial</h3><button class="button small" id="reader-reset" type="button">Reset denials</button></div>
+      <p id="reader-guide">Deny a list in one namespace or at cluster scope. Losing any required permission stops collection.</p>
+      <div id="reader-rows"></div>
+      <label class="reader-broad"><input type="checkbox" id="reader-broad"> Simulate cluster-wide Pod access</label>
+      <div id="reader-retained"></div>
+      <details><summary>How CloudProof counts reads</summary><p id="reader-assumptions"></p><p>Each namespace needs four list permissions. The collector also tries Events once, even without permission. Only the Node question uses a cluster-scoped list. A denied Node list is skipped. Namespace-only mode makes no Node request.</p><p>Real collection requires a dedicated reader and a separate permission review. A pinned cluster fingerprint requires matching Node observations.</p></details>
+    </section>
+    <div class="reader-foot"><span>No connection, permission changes or saved settings.</span><button class="button amber" type="button" id="reader-export">Export preview JSON</button></div>
+  </dialog>
+  <dialog id="reconcile-dialog" aria-labelledby="rc-title">
+    <div class="dialog-head"><div><p class="eyebrow">OFFLINE EVIDENCE REVIEW</p><h2 id="rc-title">Two-reader reconciliation</h2></div>
+      <button class="icon-button" id="rc-close" type="button" aria-label="Close reconciliation">×</button></div>
+    <p>Use two inventory advisories from the same environment. Each reader can download one from Fleet Console → Inspect source. Files stay in this browser.</p>
+    <div class="rc-files">
+      <label>Reader A<input type="file" id="rc-a" accept=".json,application/json"></label>
+      <label>Reader B<input type="file" id="rc-b" accept=".json,application/json"></label>
+    </div>
+    <label class="rc-attest"><input type="checkbox" id="rc-attest"> I confirm these observations were collected independently.</label>
+    <div class="rc-actions">
+      <button class="button amber" type="button" id="rc-run">Reconcile files</button>
+      <button class="button" id="rc-example" type="button">Try synthetic example</button>
+      <button class="button" id="rc-clear" type="button">Clear</button>
+    </div>
+    <p id="rc-status" role="status"></p>
+    <section id="rc-output" hidden>
+      <div id="rc-summary"></div>
+      <div class="rc-actions"><label>Objects <select id="rc-filter"><option value="all">All outcomes</option><option value="conflict">Conflicts</option><option value="unresolved">Unresolved</option><option value="consistent">Consistent</option></select></label>
+        <button type="button" class="button small" id="rc-export">Export redacted JSON</button></div>
+      <div id="rc-objects"></div>
+      <details id="rc-times"><summary>Collection intervals by resource</summary><div id="rc-coverage"></div></details>
+      <p>Exact UIDs and versions appear only in this view. The report replaces them with stable hashes. Treat the report as private. Digests check integrity, not authorship.</p>
+    </section>
+  </dialog>
+  <dialog id="cost-dialog" aria-labelledby="cost-title">
+    <header class="dialog-head"><div><p class="eyebrow">VERIFICATION · READ ONLY</p><h2 id="cost-title">Probe cost ledger</h2></div>
+      <button class="icon-button" id="cost-close" type="button" aria-label="Close probe ledger">×</button></header>
+    <div class="cl-tabs" aria-label="Ledger source" role="group">
+      <button type="button" class="button" data-cost="product">Decision plan</button>
+      <button type="button" class="button" data-cost="stage-a">Stage A archive</button>
+      <button type="button" class="button" data-cost="pilot-summary">Calibration files</button>
+    </div>
+    <section id="cost-archive" hidden>
+      <p>Open a completed synthetic session to reveal its recorded order and receipts. This never supplies results to a policy. Stage A did not meet its improvement hypothesis.</p>
+      <div class="cl-select">
+        <label>Policy<select id="cost-policy"><option value="B0">B0 · Cheapest first</option><option value="B1">B1 · Bisection</option><option value="B2">B2 · Random</option><option value="B3">B3 · GP</option><option value="B4">B4 · Original guided</option><option value="B5">B5 · Decision guided</option><option value="B5-cost-blind">B5 · Cost blind</option></select></label>
+        <label>Case<select id="cost-case"></select></label>
+        <label>Budget<select id="cost-budget"><option value="1.029">1.029 s</option><option value="2.058">2.058 s</option></select></label>
+        <button type="button" class="button amber" id="cost-reveal">Reveal session</button>
+      </div>
+    </section>
+    <section id="cost-pilot" hidden>
+      <p>Select the P06-B v1 pilot’s <code>manifest.json</code>, <code>run.json</code> and <code>observations.json</code> together. Only these summaries are read locally. Never include credentials. No pilot is bundled or launched.</p>
+      <input type="file" id="cost-files" multiple accept="application/json,.json" aria-label="Choose calibration summary files">
+    </section>
+    <p id="cost-note" role="status"></p>
+    <div id="cost-body" hidden>
+      <section id="cost-summary"></section>
+      <div class="cl-actions"><label>Probe <select id="cost-filter"></select></label><span id="cost-count"></span>
+        <button class="button small" id="cost-export" type="button">Export ledger JSON</button></div>
+      <div id="cost-rows"></div>
+      <p id="cost-scope"></p>
+    </div>
+  </dialog>
+  <dialog id="eh-dialog" aria-labelledby="eh-title">
+    <div class="dialog-head">
+      <div><p class="eyebrow">EVIDENCE HANDOFF · NO EXECUTION</p><h2 id="eh-title">Request staging evidence</h2></div>
+      <button class="icon-button" type="button" id="eh-close" aria-label="Close evidence handoff">×</button>
+    </div>
+    <div id="eh-bound"></div>
+    <section id="eh-setup" hidden>
+      <p>Agree on the SLO and load IDs privately. The request includes their digests and the exact numeric thresholds.</p>
+      <form id="eh-form">
+        <label>SLO ID<input required maxlength="256" autocomplete="off" id="eh-slo" placeholder="Agreed version"></label>
+        <label>Load profile ID<input required maxlength="256" autocomplete="off" id="eh-load" placeholder="Fixed-rate profile"></label>
+        <label>p99 ceiling (ms)<input required type="number" min="0" step="any" id="eh-latency"></label>
+        <label>Maximum error fraction (0 to 1)<input required type="number" min="0" max="1" step="any" id="eh-errors"></label>
+        <label>Requests per second<input required type="number" min="0" step="any" id="eh-rate"></label>
+        <label>Seconds per window<input required type="number" min="1" step="1" id="eh-duration"></label>
+        <div class="eh-actions"><button class="button amber" type="submit" id="eh-issue">Create request</button>
+          <label class="button">Resume saved request<input id="eh-resume" type="file" accept="application/json,.json"></label>
+        </div>
+      </form>
+    </section>
+    <section id="eh-request" hidden>
+      <div id="eh-terms"></div>
+      <div class="eh-actions">
+        <button type="button" class="button amber" id="eh-download">Export redacted request</button>
+        <button type="button" class="button" id="eh-new">New request</button>
+      </div>
+    </section>
+    <section id="eh-response" hidden>
+      <h3>Check a returned measurement file</h3>
+      <p>Choose a private staging measurements JSON file up to 11 MiB. Checking sends it to the local service for validation. Only import saves the evidence.</p>
+      <div class="eh-actions">
+        <input type="file" id="eh-file" accept="application/json,.json" aria-label="Returned staging measurements">
+        <button type="button" class="button" id="eh-check">Check response</button>
+      </div>
+      <div id="eh-summary"></div>
+      <div class="eh-actions" id="eh-verified" hidden>
+        <button type="button" class="button" id="eh-receipt">Export redacted check</button>
+        <button type="button" class="button amber" id="eh-accept">Import checked evidence</button>
+      </div>
+    </section>
+    <p id="eh-status" role="status"></p>
+    <p>Use only authorized, disposable staging. Independence and collector identity remain operator assertions. No production approval or synchronization is granted.</p>
+  </dialog>
+  <dialog id="pl-dialog" aria-labelledby="pl-title">
+    <div class="dialog-head">
+      <div><p class="eyebrow" id="pl-label">FIRST WAVE · READ ONLY</p><h2 id="pl-title">Placement review</h2></div>
+      <button type="button" class="icon-button" id="pl-close" aria-label="Close placement review">×</button>
+    </div>
+    <p role="status" id="pl-status"></p>
+    <div id="pl-main"></div>
+    <section id="pl-results" hidden>
+      <div class="pl-controls">
+        <h3>Node breakdown</h3>
+        <label for="pl-filter">Show</label>
+        <select id="pl-filter"><option value="all">All nodes</option><option value="eligible">Eligible nodes</option><option value="excluded">Excluded nodes</option><option value="allocated">Allocated nodes</option></select>
+      </div>
+      <div id="pl-nodes"></div>
+      <div id="pl-pages" class="pl-controls">
+        <button id="pl-prev" class="button small" type="button">Previous</button>
+        <span id="pl-range" aria-live="polite"></span>
+        <button id="pl-next" class="button small" type="button">Next</button>
+      </div>
+      <div id="pl-trials"></div>
+    </section>
+    <div class="pl-controls">
+      <button class="button amber" id="pl-export" type="button" disabled>Export redacted review</button>
+      <span>Node names stay out of the report. Keep capacity details private.</span>
+    </div>
+    <p>No changes are applied. A modeled fit cannot establish rollout completion or application health.</p>
+  </dialog>
+  <dialog id="cb-dialog" aria-labelledby="cb-title">
+    <div class="dialog-head">
+      <div><p class="eyebrow">CHANGE REVIEW · ADVISORY ONLY</p><h2 id="cb-title">Change brief</h2></div>
+      <div class="ps-controls">
+        <button class="button small ps-hide" type="button" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+H" title="Hide or end demo (Alt+Shift+H)" hidden>Hide demo</button>
+        <button type="button" class="icon-button" id="cb-close" aria-label="Close change brief">×</button>
+      </div>
+    </div>
+    <div class="cb-actions">
+      <button class="button amber" id="cb-markdown" type="button" disabled>Download Markdown</button>
+      <button class="button" id="cb-json" type="button" disabled>Download plan JSON</button>
+    </div>
+    <p>Share only with authorized reviewers. Both files retain resource values, times and linkable digests.</p>
+    <details id="cb-verify">
+      <summary>Verify two saved files</summary>
+      <p>Choose one Markdown brief and its plan JSON together. This checks the plan digest and exact Markdown bytes locally, without changing the active plan. A match cannot authenticate the author.</p>
+      <label class="button">Choose both files<input id="cb-files" type="file" accept=".md,.json" multiple></label>
+      <p id="cb-check" role="status"></p>
+    </details>
+    <p id="cb-status" role="status"></p>
+    <div id="cb-content"></div>
+  </dialog>
+  <dialog id="sp-dialog" aria-labelledby="sp-title">
+    <div class="dialog-head">
+      <div><p class="eyebrow" id="sp-label">READ ONLY</p><h2 id="sp-title">Shared probe plan</h2></div>
+      <div class="ps-controls">
+        <button class="button small ps-hide" type="button" aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+H" title="Hide or end demo (Alt+Shift+H)" hidden>Hide demo</button>
+        <button type="button" class="icon-button" id="sp-close" aria-label="Close shared probe plan">×</button>
+      </div>
+    </div>
+    <details id="ps-checks" hidden>
+      <summary>Local demo checks passed <span>3 synthetic cases</span></summary>
+      <div>
+        <p>CloudProof checked the retained archive and exercised three synthetic inventories at startup. These checks do not validate a live cluster.</p>
+        <ul>
+          <li><strong>Partial inventory</strong> · One shared read leaves five planned tasks.</li>
+          <li><strong>Complete inventory</strong> · Two different manifests need separate staging evidence.</li>
+          <li><strong>Capacity shortfall</strong> · Both alternatives fail placement.</li>
+        </ul>
+        <p id="ps-build"></p>
+        <p>Live collection, deployment and disk persistence of imports are disabled. The receipt contains timestamps and linkable digests. Review before sharing.</p>
+        <button type="button" class="button small" id="ps-receipt">Download startup receipt</button>
+      </div>
+    </details>
+    <div class="sp-selection">
+      <div id="sp-options"></div>
+      <div id="sp-deadline" hidden>
+        <span id="sp-warning" role="status"></span>
+        Recheck by <time id="sp-time"></time>
+      </div>
+    </div>
+    <p role="status" id="sp-status" tabindex="-1"></p>
+    <section id="sp-review" hidden aria-labelledby="sp-review-title">
+      <h3 id="sp-review-title"></h3>
+      <p id="sp-guide"></p>
+      <ul id="sp-deltas"></ul>
+      <button type="button" id="sp-replace" class="button small" aria-haspopup="dialog">Import newer evidence</button>
+    </section>
+    <div id="sp-result"></div>
+    <div class="sp-actions">
+      <button class="button" type="button" id="sp-brief" aria-haspopup="dialog" disabled>Change brief</button>
+      <button class="button amber" type="button" id="sp-export" disabled>Export redacted plan</button>
+      <button class="button" type="button" id="sp-refresh">Rebuild plan</button>
+      <button class="button" type="button" id="sp-import">Use my inventory</button>
+    </div>
+    <p class="sp-note">Advisory only. No probes run and no infrastructure changes are requested.</p>
+  </dialog>
+  <dialog id="render-dialog" aria-labelledby="rd-title">
+    <div class="dialog-head"><div><p class="eyebrow">LOCAL REVIEW · READ ONLY</p><h2 id="rd-title">Rendered change review</h2></div>
+      <button type="button" class="icon-button" id="rd-close" aria-label="Close rendered change review">×</button></div>
+    <div id="rd-bound"></div>
+    <p id="rd-guide">Choose two rendered Deployment JSON files, up to 2 MiB each. Files stay in this browser. Exclude secrets and credentials.</p>
+    <div class="rd-grid">
+      <label>Baseline render<input id="rd-before" type="file" accept="application/json,.json"></label>
+      <label><span id="rd-after-label">Proposed render</span><input id="rd-after" type="file" accept="application/json,.json"></label>
+      <label hidden>Proposed rollback<input id="rd-revert" type="file" accept="application/json,.json"></label>
+      <label hidden>Inventory advisory · optional<input id="rd-reader" type="file" accept="application/json,.json"></label>
+      <label>Target environment ID · optional<input id="rd-environment" type="text" maxlength="512" autocomplete="off" placeholder="Operator-declared target"></label>
+      <label>Git commit · optional<input id="rd-revision" type="text" maxlength="64" autocomplete="off" placeholder="Full commit ID"></label>
+    </div>
+    <div class="rd-actions">
+      <button class="button amber" id="rd-check" type="button">Compare files</button>
+      <button class="button" id="rd-example" type="button">Try recorded pair</button>
+      <button class="button" id="rd-drift" type="button">Simulate image drift</button>
+      <button class="button" id="rd-clear" type="button">Clear</button>
+    </div>
+    <p id="rd-status" role="status"></p>
+    <section id="rd-output" hidden>
+      <div id="rd-result"></div>
+      <div id="rd-edits"></div>
+      <div id="rd-evidence" hidden></div>
+      <div id="rd-groups"></div>
+      <div class="rd-actions"><button class="button small" type="button" id="rd-export">Export redacted review</button><span id="rd-privacy">Includes digests and reviewed edit paths. Keep private.</span></div>
+    </section>
+    <p>File comparison cannot verify a Git revision, cluster destination or current capacity. No approval or sync is granted.</p>
+  </dialog>
+</body>
+</html>
