@@ -14,5 +14,10 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "consultation/cloudproof-review": false
+    }
+  }
 }
