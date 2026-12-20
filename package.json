@@ -1,0 +1,12 @@
+{
+  "name": "cloudproof-consultation",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "review": "node tools/consultation.js",
+    "test": "node --test tools/cloudproof-decision-company-import.test.js tools/consultation.test.js"
+  }
+}
