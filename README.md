@@ -1,8 +1,12 @@
 # CloudProof
 
-**Deterministic simulation testing for distributed systems, autonomous AI agents and Kubernetes operations: a hand-written Raft engine at the bottom, a statistically validated graph neural network at the top, and one idea connecting them.**
+**CloudProof finds, shrinks and replays failure schedules for distributed systems, autonomous AI agents and Kubernetes operations.**
 
-> Find the exact schedule that breaks a system. Shrink it to the few actions that matter. Replay it byte-for-byte. Then learn to predict it, and prove what the model actually learned.
+**Phase II-B.1 attribution audit — FAILED.** A topology-blind MLP scored **0.989** test AUROC versus **0.983** for the GNN. The audit found construction leakage. [§7](#7-the-graph-learning-research-programme) preserves the failed result and explains the later controlled experiment.
+
+**Kubernetes GPU inference pivot (Nov–Dec 2026) — OFFLINE-TESTED ONLY / NO-GO.** No live GPU cluster validation has been completed. The pivot is absent from `main`.
+
+> Find the exact schedule that breaks a system. Shrink it to the few actions that matter. Replay it byte-for-byte. Then test what a model can predict and why.
 
 [![CI](https://github.com/RaghhavMalani/cloudproof/actions/workflows/ci.yml/badge.svg)](https://github.com/RaghhavMalani/cloudproof/actions/workflows/ci.yml)
 ![Node 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
@@ -41,14 +45,14 @@
 
 | | |
 |---|---|
-| **Scale** | ~47,700 lines of hand-written code (41,700 source, 6,000 test) across JavaScript, Python, Terraform, Kubernetes YAML and shell; 29 commits and 5 merged feature branches |
-| **Tests** | **265 automated tests** (157 Node, 69 Raft/retrieval, 39 Python/PyTorch), plus 6 search-and-mutant campaigns, 2 corpus smoke gates, Trivy scans of 4 container images and a live three-node Raft campaign in CI |
-| **Consensus** | Raft written from scratch: PreVote, leader leases, ReadIndex, learner-based membership changes, durable term/vote/log with crash recovery, CAS, watches and Prometheus metrics |
+| **Scale** | ~47,700+ lines of code across JavaScript, Python, Terraform, Kubernetes YAML and shell; 12 merged pull requests on `main`. Built with AI coding agents. |
+| **Tests** | **388 automated tests** passed at [Phase IV-A closure](artifacts/perf/phase-iv-a/final-regression-closure.txt) — 118 replica, 226 Node (simulator, packages, refund provider and tools) and 44 Python/PyTorch. The Windows run skipped one additional power-policy test for other platforms. |
+| **Consensus** | Raft with PreVote, leader leases, ReadIndex, learner-based membership changes, durable term/vote/log, crash recovery, CAS, watches and Prometheus metrics. [Phase IV-A](#single-raft-performance--matched-etcd-comparison-phase-iv-a) added group commit, bounded batching, pipelined replication and framed binary transport. |
 | **Bug finding** | Every injected defect found: **10/10** seeded Raft bugs, **5/5** agent-runtime mutants, **4/4** multi-agent race mutants, **3/3** Kubernetes-controller mutants. The correct runtimes show zero violations across 1,000-schedule campaigns |
 | **Minimization** | Median **84%** schedule reduction for Raft; counterexamples shrunk **16 → 5**, **29 → 6** and **34 → 3** actions; **100%** byte-identical deterministic replay |
 | **Speed** | **321,579×** virtual time per real second; 2.17 µs per invariant check |
 | **Data** | A **50,000-trajectory** outcome-blind corpus: **5.93 M** simulated Kubernetes transitions, **180,170** training rows and **2,000** counterfactual topology pairs, frozen by SHA-256 |
-| **ML result** | A heterogeneous GNN ranks relational-only counterfactuals correctly **87.3%** of the time (95% CI 82–92%, *p* = 7.4 × 10⁻²⁵). A topology-blind model is at **50%** by construction, edge rewiring destroys the effect, and it survives a clock-blind ablation. All five pre-registered criteria passed |
+| **ML result (II-B.2)** | On the rebuilt simulator corpus, a heterogeneous GNN ranks relational-only counterfactuals correctly **87.3%** of the time (95% CI 82–92%, *p* = 7.4 × 10⁻²⁵). A topology-blind model is at **50%** by construction, edge rewiring destroys the effect, and it survives a clock-blind ablation. All five pre-registered criteria passed |
 | **Retrieval** | Deterministic, Raft-replicated HNSW: recall@10 **99.8%**; int8 quantization at **3.88×** less memory with 98.3% recall; BM25 plus reciprocal rank fusion hybrid search |
 | **Operations** | Kubernetes StatefulSet with per-replica PVCs, required anti-affinity and quorum-preserving PDBs; KEDA autoscaling on Prometheus p99 latency; split-tier EKS Terraform with a plan-time cost guard |
 
@@ -116,7 +120,7 @@ flowchart TB
     end
 
     subgraph Substrate["Consensus substrate"]
-        RAFT["Hand-written Raft<br/>PreVote · leases · ReadIndex · membership"]
+        RAFT["Raft engine<br/>PreVote · leases · ReadIndex · membership"]
         SM["Deterministic state machines<br/>AgentState · resources · HNSW index"]
         RAFT --> SM
     end
@@ -139,7 +143,7 @@ flowchart TB
 
 ## 1. Raft consensus engine, from scratch
 
-A complete Raft implementation (`replica/raft.js`, about 1,600 lines) with its replicated state machine, append-only durable log and HTTP RPC layer. Nothing is borrowed from an existing consensus library; the runtime dependencies are Express and axios.
+CloudProof implements Raft in Node.js (`replica/raft.js`) with a replicated state machine, an append-only durable log and a choice of HTTP or framed binary TCP for replication.
 
 | Concern | Implementation |
 |---|---|
@@ -157,12 +161,29 @@ A complete Raft implementation (`replica/raft.js`, about 1,600 lines) with its r
 
 The first election normally completes within the randomized 500–800 ms election window. The same `raft.js` runs unchanged in the three-process Docker cluster, in Kubernetes and in the browser. In the browser only the clock and the network wire are substituted, which is what makes deterministic fuzzing possible.
 
-**Tests prove the properties from the Raft paper:**
+**Tests check these Raft properties**
 - a granted vote is durable before the reply is sent;
 - committed logs and the applied index survive restart;
 - retried commands never append twice;
 - a replica count alone cannot commit an older-term entry;
 - an empty heartbeat rejects divergence and advances the follower's commit index.
+
+### Single-Raft performance & matched etcd comparison (Phase IV-A)
+
+The [295-trial comparison](CLOUDPROOF-PHASE-IV-A.md) measured 1 KiB writes on three-member clusters. Each row shows the highest stable offered rate (the *knee*), how often it held and the throughput and pooled p99 latency at that rate. See the [generated report](artifacts/perf/phase-iv-a/etcd-report/REPORT.md).
+
+| Configuration | Offered ops/s | Stable runs | Achieved ops/s | p99 at knee |
+|---|---:|---:|---:|---:|
+| CloudProof baseline | 500 | 3/5 | 503 | 522.24 ms |
+| CloudProof optimized HTTP | 6,000 | 5/5 | 6,001 | 25.95 ms |
+| CloudProof optimized binary | 10,000 | 4/5 | 10,026 | 135.81 ms |
+| Stock etcd | 8,000 | 5/5 | 8,000 | 23.18 ms |
+
+![Saturation curves for 1 KiB writes across the three CloudProof profiles and stock etcd](artifacts/perf/phase-iv-a/etcd-report/saturation-1024B.svg)
+
+**Scope.** All processes shared one Windows 11 laptop with NTFS. The client used etcd’s HTTP/JSON gateway, not native gRPC. The binary knee at 10,000 ops/s was marginal (4/5 stable). At 8,000 ops/s, binary held 5/5 with a 20.13 ms p99. The leader still runs group-commit `fsync` synchronously on its event loop.
+
+**Separate durability run.** Across 30 forced leader deaths, CloudProof lost **0 of 157,788 acknowledged writes** and recorded 0 duplicates.
 
 ---
 
@@ -418,7 +439,7 @@ node tools/observatory-capture.js --all
 
 ## 8. Retrieval and model serving
 
-A hand-written retrieval stack whose index is **replicated through Raft**. The index is a deterministic state machine, so every replica applies the same committed log and ends up with the same graph.
+A retrieval stack whose index is **replicated through Raft**. The index is a deterministic state machine, so every replica applies the same committed log and ends up with the same graph.
 
 | Component | Measured result |
 |---|---|
@@ -516,7 +537,7 @@ The product layer lives in `packages/cloudproof-ops` (controllers, invariants, s
 
 **One-line summary**
 
-> Built **CloudProof**, a ~48k-line deterministic-simulation testing platform for distributed systems, autonomous AI agents and Kubernetes operations: a hand-written Raft engine, coverage-guided fault search with delta-debugging shrinking and byte-identical replay, a Kubernetes digital twin, and a PyTorch graph neural network validated with a pre-registered causal attribution study.
+> Built **CloudProof** with AI coding agents. The platform combines a Raft engine, coverage-guided fault search, deterministic replay and a Kubernetes simulator. The graph-learning experiments exposed construction leakage and then tested topology on controlled counterfactual pairs.
 
 **Bullet points** (each claim is backed by a test, a benchmark or a result file in this repository)
 
@@ -526,7 +547,7 @@ The product layer lives in `packages/cloudproof-ops` (controllers, invariants, s
 - Detected **multi-agent shared-state races** using **semantic optimistic concurrency** (read/write-set version fencing inside the Raft state machine). It killed **4/4** race mutants and minimized each from **29 to 6 actions**, then validated the fix against a live three-node cluster through crash and restart.
 - Built an **executable Kubernetes twin** (Deployment, scheduler, kubelet, endpoints, HPA and PDB controllers). It showed that a plan can violate rollout availability even with **correct controllers**, shrinking the counterexample from **34 to 3 actions**, and it exports every transition as heterogeneous-graph training data.
 - Led a **pre-registered causal-attribution study** of a **PyTorch heterogeneous GNN**:
-  - audited my own benchmark and found construction leakage, since a topology-blind model matched the GNN's 0.98 AUROC;
+  - audited my own benchmark and found construction leakage when a topology-blind MLP scored 0.989 test AUROC against the GNN’s 0.983;
   - rebuilt a **50,000-trajectory, 5.9 M-transition** outcome-blind corpus with nuisance matching, adversarial pruning and SHA-256 freezing;
   - showed the GNN ranks **relational-only counterfactuals at 87.3%** against **50%** for a topology-blind baseline (*p* = 7.4 × 10⁻²⁵), an effect destroyed by edge rewiring and robust to a clock-blind ablation.
 - Implemented a **Raft-replicated, deterministic vector-retrieval stack**: HNSW, int8/binary quantization, filtered search, and BM25 + reciprocal rank fusion hybrid. It reaches **99.8% recall@10** and uses **3.88× less memory** at 98.3% recall, and three independently built replicas serialize to **byte-identical** index graphs.
@@ -618,8 +639,9 @@ cloudproof/
 ├── packages/
 │   ├── simulator/      Invariants, linearizability checker, flight recorder, explanations
 │   ├── agent-runtime/  Effect ledger, semantic snapshots, agent checkpoints
+│   ├── raft-bench/     Phase IV-A benchmark harness, power-policy guard and matched etcd runner
 │   ├── cloudproof/     Kubernetes twin: resources, controllers, graph, invariants, nuisance, pairs
-│   ├── cloudproof-mesh/ Phase III multi-service world: engine, generator, counterfactual pairs
+│   ├── cloudproof-mesh/ Phase III-A multi-service simulator: engine, generator, counterfactual pairs
 │   ├── cloudproof-ops/ Operations Console product layer: changes, invariants, search, shrink, evidence
 │   ├── workloads/      Eleven deterministic Flight Deck workloads
 │   └── stream/         Partitioned log, consumer groups, watermarks, event-time windows
@@ -638,11 +660,12 @@ cloudproof/
 
 These boundaries are stated so that every claim above maps to code that can be explained line by line.
 
-- **Raft** has no snapshots or log compaction. Membership uses learner promotion and one-at-a-time changes, not joint consensus. Losing quorum fences safe serving but does not implement automatic CheckQuorum leader demotion.
+- **Raft** has no snapshots, log compaction, joint consensus, automatic CheckQuorum leader demotion or MCP integration. Membership uses learner promotion and one-at-a-time changes. Losing quorum fences safe serving.
+- **Phase IV-A benchmarks** cover 1 KiB writes on one Windows 11/NTFS laptop. The etcd measurements used the HTTP/JSON gateway and exclude native gRPC. The binary knee at 10,000 ops/s held in only 4/5 runs. Synchronous leader `fsync` still blocks the event loop. These results do not establish production throughput.
 - **Agent guarantees** require the external tool to accept a stable effect ID idempotently, or to offer a lookup by that ID. The refund provider is a real separate service; the CRM and mail steps are deterministic workflow state.
 - **The Kubernetes twin** models a single-service control plane. Its counterfactual pairs establish *simulator-level* causality. The kind replay adapter is implemented, but no recorded real-cluster run is checked in.
 - **The graph-learning result** is established for controlled topology interventions only. On the natural corpus the topology-blind model is statistically indistinguishable in AUROC, and deterministic coverage search remains the strongest verification prioritizer. The effect is concentrated in two of four intervention families, and the model ranks all nine "unsafe → safe" flips wrongly.
 - **The Terraform** is reference infrastructure and has not been applied. IRSA, Fargate cold starts and EBS zonal behaviour are therefore not exercised by the local $0 stack.
 - **Diagnosis time** with and without the Flight Deck has not been measured in a user study; that field is recorded as `not-collected` rather than inferred.
 - **The Operations Console** verifies the Phase III *model*: it has no latency, no partial failures, no scheduler anti-affinity and no PodDisruptionBudgets, and "verified within bound" covers only the explored schedules. Remediation candidates come from fixed rules, not from any learned or LLM component. Topology import accepts CloudProof JSON, not Kubernetes manifests.
-- The next scientific step is a **multi-service dependency topology**, giving graph models richer relational structure than one service can offer.
+- **Multi-service ML (Phase III-B)** has not been trained yet. The [Phase III-A simulator](packages/cloudproof-mesh/) exists, and its [pilot](CLOUDPROOF-PHASE-III-MULTISERVICE.md) measured simulator outcomes only.
